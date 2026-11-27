@@ -1,43 +1,17 @@
-name: Build NEXUS APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-
+name: Build APK
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract ZIP
-        run: unzip -q NEXUS-GAME-BOOSTER-source.zip -d source
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.5' }
+      - run: gradle assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android packages
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Build APK
-        working-directory: source/nexus
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NEXUS-GAME-BOOSTER-APK
-          path: source/nexus/app/build/outputs/apk/release/*.apk
+          name: NEXUS-GAME-BOOSTER-release-apk
+          path: app/build/outputs/apk/release/*.apk
